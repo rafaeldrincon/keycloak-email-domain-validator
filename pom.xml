@@ -4,14 +4,14 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>net.micedre.keycloak</groupId>
-    <artifactId>keycloak-email-domain-validator</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
+    <groupId>com.galleria.keycloak</groupId>
+    <artifactId>galleria-keycloak-email-validator</artifactId>
+    <version>1.0.0-galleria</version>
     <packaging>jar</packaging>
 
-    <name>Keycloak Email Domain Validator</name>
-    <description>A UserProfile validator to whitelist email domains for all email update contexts</description>
-    <url>https://github.com/micedre/keycloak-email-domain-validator</url>
+    <name>Galleria Keycloak Email Domain Validator</name>
+    <description>Galleria Farms fork: validates @galleriafarms.com domain and assigns consulta role</description>
+    <url>https://github.com/rafaeldrincon/keycloak-email-domain-validator</url>
 
     <licenses>
         <license>
