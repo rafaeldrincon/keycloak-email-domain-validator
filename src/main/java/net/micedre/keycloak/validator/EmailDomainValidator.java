@@ -1,6 +1,10 @@
 package net.micedre.keycloak.validator;
 
+import org.keycloak.models.UserModel;
 import org.keycloak.provider.ConfiguredProvider;
+import org.keycloak.userprofile.AttributeContext;
+import org.keycloak.userprofile.UserProfileAttributeValidationContext;
+import org.keycloak.userprofile.UserProfileContext;
 import org.keycloak.validate.AbstractSimpleValidator;
 import org.keycloak.validate.ValidationContext;
 import org.keycloak.validate.ValidationError;
@@ -21,8 +25,11 @@ import java.util.Set;
  *   <li>UPDATE_EMAIL required action</li>
  *   <li>Update Profile</li>
  *   <li>Account Console</li>
- *   <li>Admin API</li>
  * </ul>
+ *
+ * <p>Galleria: the Admin Console / Admin API (USER_API) is exempt, so an
+ * administrator can create users outside the allowed domains. A user whose
+ * stored email is already outside the list may keep it unchanged.</p>
  * 
  * <h2>Configuration</h2>
  * <ul>
@@ -97,6 +104,10 @@ public class EmailDomainValidator extends AbstractSimpleValidator {
     protected void doValidate(Object value, String inputHint, ValidationContext context, ValidatorConfig config) {
         String email = (String) value;
 
+        if (isExempt(context, email)) {
+            return;
+        }
+
         // Security check: prevent processing extremely long emails
         if (email.length() > MAX_EMAIL_LENGTH) {
             context.addError(new ValidationError(ID, inputHint, MESSAGE_INVALID_DOMAIN));
@@ -115,6 +126,26 @@ public class EmailDomainValidator extends AbstractSimpleValidator {
             // Pass allowed domains as parameter for potential use in error message
             context.addError(new ValidationError(ID, inputHint, errorMessage, formatDomainsForMessage(allowedDomains)));
         }
+    }
+
+    /**
+     * Admin-created exceptions: the Admin Console / Admin API is not restricted,
+     * and an existing user may keep an unchanged email (otherwise an account
+     * created by an admin could never update its own profile).
+     */
+    static boolean isExempt(ValidationContext context, String email) {
+        if (!(context instanceof UserProfileAttributeValidationContext)) {
+            return false;
+        }
+        AttributeContext attribute = ((UserProfileAttributeValidationContext) context).getAttributeContext();
+        if (attribute == null) {
+            return false;
+        }
+        if (attribute.getContext() == UserProfileContext.USER_API) {
+            return true;
+        }
+        UserModel user = attribute.getUser();
+        return user != null && user.getEmail() != null && user.getEmail().equalsIgnoreCase(email.trim());
     }
 
     /**

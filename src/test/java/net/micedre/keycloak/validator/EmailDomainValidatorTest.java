@@ -8,6 +8,16 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import org.keycloak.models.UserModel;
+import org.keycloak.userprofile.AttributeContext;
+import org.keycloak.userprofile.UserProfileAttributeValidationContext;
+import org.keycloak.userprofile.UserProfileContext;
+import org.keycloak.validate.ValidationContext;
+
+import java.lang.reflect.Proxy;
+import java.util.List;
+import java.util.Map;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -137,6 +147,46 @@ class EmailDomainValidatorTest {
             assertTrue(EmailDomainValidator.globMatches("anything.here.com", "*"));
             assertTrue(EmailDomainValidator.globMatches("a", "*"));
             assertTrue(EmailDomainValidator.globMatches("", "*"));
+        }
+    }
+
+    @Nested
+    @DisplayName("Admin exemption")
+    class AdminExemption {
+
+        private ValidationContext ctx(UserProfileContext upc, String storedEmail) {
+            UserModel user = storedEmail == null ? null : (UserModel) Proxy.newProxyInstance(
+                    UserModel.class.getClassLoader(), new Class<?>[]{UserModel.class},
+                    (p, m, a) -> m.getName().equals("getEmail") ? storedEmail : null);
+            AttributeContext ac = new AttributeContext(upc, null,
+                    Map.entry("email", List.of("x")), user, null, null);
+            return new UserProfileAttributeValidationContext(ac);
+        }
+
+        @Test
+        void adminApiIsExempt() {
+            assertTrue(EmailDomainValidator.isExempt(ctx(UserProfileContext.USER_API, null), "a@gmail.com"));
+        }
+
+        @Test
+        void registrationIsNotExempt() {
+            assertFalse(EmailDomainValidator.isExempt(ctx(UserProfileContext.REGISTRATION, null), "a@gmail.com"));
+        }
+
+        @Test
+        void userKeepsUnchangedEmail() {
+            assertTrue(EmailDomainValidator.isExempt(ctx(UserProfileContext.ACCOUNT, "a@gmail.com"), "A@gmail.com"));
+        }
+
+        @Test
+        void userCannotChangeToOtherDomain() {
+            assertFalse(EmailDomainValidator.isExempt(ctx(UserProfileContext.ACCOUNT, "a@galleriafarms.com"), "a@gmail.com"));
+            assertFalse(EmailDomainValidator.isExempt(ctx(UserProfileContext.UPDATE_PROFILE, "a@gmail.com"), "b@gmail.com"));
+        }
+
+        @Test
+        void plainContextIsNotExempt() {
+            assertFalse(EmailDomainValidator.isExempt(new ValidationContext(), "a@gmail.com"));
         }
     }
 }

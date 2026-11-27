@@ -95,3 +95,16 @@ Apache License 2.0 (inherited from upstream)
 ## Maintainer
 
 Galleria Farms Infrastructure Team
+
+## Admin exemption (2026-11-27)
+
+The `email-domain-whitelist` validator does not apply to the Admin Console /
+Admin API (`UserProfileContext.USER_API`), so an administrator can create users
+outside the allowed domains (e.g. an external `@gmail.com` collaborator).
+Self-registration, account console and update-profile stay restricted. A user
+whose stored email is already outside the list can keep it unchanged, but
+cannot change it to another non-allowed address.
+
+Deploy: copy the JAR to `providers/` on both nodes, run `kc.sh build` with the
+service environment (`systemd-run -p EnvironmentFile=/opt/keycloak/.env`), and
+restart `keycloak` one node at a time.
